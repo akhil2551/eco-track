@@ -1,0 +1,226 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'email', 'monthlyBudgetKg',
+          'dailyBudgetKg', 'region', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoURL',
+          'monthlyBudgetKg', 'dailyBudgetKg', 'region', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (data.monthlyBudgetKg is int || data.monthlyBudgetKg is float)
+        && data.monthlyBudgetKg >= 20 && data.monthlyBudgetKg <= 5000
+        && (data.dailyBudgetKg is int || data.dailyBudgetKg is float)
+        && data.dailyBudgetKg >= 1 && data.dailyBudgetKg <= 200
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarbonLog(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'category', 'activityKey', 'activityLabel',
+          'quantity', 'unit', 'factorUsed', 'co2Kg',
+          'dateStr', 'notes', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'category', 'activityKey', 'activityLabel',
+          'quantity', 'unit', 'factorUsed', 'co2Kg',
+          'dateStr', 'notes', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.category is string && data.category in ['transport', 'food', 'energy']
+        && data.activityKey is string && data.activityKey.size() >= 1 && data.activityKey.size() <= 64
+        && data.activityKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.activityLabel is string && data.activityLabel.size() >= 1 && data.activityLabel.size() <= 100
+        && (data.quantity is int || data.quantity is float)
+        && data.quantity > 0 && data.quantity <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && (data.factorUsed is int || data.factorUsed is float)
+        && data.factorUsed >= 0 && data.factorUsed <= 500
+        && (data.co2Kg is int || data.co2Kg is float)
+        && data.co2Kg >= 0 && data.co2Kg <= 500000
+        && data.dateStr is string && data.dateStr.size() == 10
+        && data.dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.notes is string && data.notes.size() <= 240
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecommendation(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'title', 'summary', 'category',
+          'estimatedWeeklySavingsKg', 'difficulty', 'status',
+          'actionSteps', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'summary', 'category',
+          'estimatedWeeklySavingsKg', 'difficulty', 'status',
+          'actionSteps', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.category is string && data.category in ['transport', 'food', 'energy', 'general']
+        && (data.estimatedWeeklySavingsKg is int || data.estimatedWeeklySavingsKg is float)
+        && data.estimatedWeeklySavingsKg >= 0 && data.estimatedWeeklySavingsKg <= 5000
+        && data.difficulty is string && data.difficulty in ['Easy', 'Moderate', 'Ambitious']
+        && data.status is string && data.status in ['active', 'completed', 'dismissed']
+        && data.actionSteps is list && data.actionSteps.size() >= 1 && data.actionSteps.size() <= 5
+        && data.actionSteps[0] is string && data.actionSteps[0].size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievementBadge(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'badgeKey', 'title', 'description', 'unlockedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'badgeKey', 'title', 'description', 'unlockedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.badgeKey is string && data.badgeKey.size() >= 1 && data.badgeKey.size() <= 64
+        && data.badgeKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 200
+        && data.unlockedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Owner-only user profile (PII email strictly isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update budget preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['monthlyBudgetKg', 'dailyBudgetKg', 'region', 'updatedAt'])
+          ||
+          // Action: Update profile display metadata
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      // Subcollection: Daily Carbon Emission Logs
+      match /logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(logId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidCarbonLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(logId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidCarbonLog(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'activityKey', 'activityLabel', 'quantity',
+            'unit', 'factorUsed', 'co2Kg', 'dateStr', 'notes', 'source', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(logId) && isVerified() && isOwner(userId);
+      }
+
+      // Subcollection: AI Sustainability Recommendations
+      match /recommendations/{recId} {
+        allow get: if isValidId(userId) && isValidId(recId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(recId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidRecommendation(incoming(), userId)
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(recId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidRecommendation(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(recId) && isVerified() && isOwner(userId);
+      }
+
+      // Subcollection: Unlocked Achievement Badges (immutable once unlocked)
+      match /badges/{badgeId} {
+        allow get: if isValidId(userId) && isValidId(badgeId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(badgeId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidAchievementBadge(incoming(), userId)
+          && incoming().badgeKey == badgeId
+          && incoming().unlockedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

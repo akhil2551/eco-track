@@ -1,0 +1,290 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and personal carbon budget preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name for the EcoTrack dashboard."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Owner email address (PII, owner-only read)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile photo URL."
+        },
+        "monthlyBudgetKg": {
+          "type": "number",
+          "description": "Personal monthly carbon emission budget in kg CO2e (20 to 5000)."
+        },
+        "dailyBudgetKg": {
+          "type": "number",
+          "description": "Personal daily carbon emission budget in kg CO2e (1 to 200)."
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional grid region label for electricity context."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "monthlyBudgetKg",
+        "dailyBudgetKg",
+        "region",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CarbonLog": {
+      "title": "CarbonLog",
+      "description": "Single daily carbon emission log entry across transport, food, or household energy.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["transport", "food", "energy"],
+          "description": "Emission category."
+        },
+        "activityKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Standardized activity coefficient identifier."
+        },
+        "activityLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Human-readable name of the logged activity."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Numeric amount logged (greater than 0, up to 100000)."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Measurement unit (km, meal, kWh, L, serving)."
+        },
+        "factorUsed": {
+          "type": "number",
+          "description": "Emission coefficient used in kg CO2e per unit."
+        },
+        "co2Kg": {
+          "type": "number",
+          "description": "Calculated emissions in kg CO2e."
+        },
+        "dateStr": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "ISO calendar date YYYY-MM-DD of the activity."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional note about the activity."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Calculation factor source label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "activityKey",
+        "activityLabel",
+        "quantity",
+        "unit",
+        "factorUsed",
+        "co2Kg",
+        "dateStr",
+        "notes",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Recommendation": {
+      "title": "Recommendation",
+      "description": "AI-generated sustainability recommendation persisted for tracking progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Concise recommendation headline."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Explanation tied to the user's emissions profile."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["transport", "food", "energy", "general"],
+          "description": "Target footprint category."
+        },
+        "estimatedWeeklySavingsKg": {
+          "type": "number",
+          "description": "Estimated CO2e reduction per week in kg."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Moderate", "Ambitious"],
+          "description": "Effort level required."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "dismissed"],
+          "description": "Current user progress state."
+        },
+        "actionSteps": {
+          "type": "array",
+          "description": "Bounded list of up to 5 concrete action steps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "summary",
+        "category",
+        "estimatedWeeklySavingsKg",
+        "difficulty",
+        "status",
+        "actionSteps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AchievementBadge": {
+      "title": "AchievementBadge",
+      "description": "Unlocked sustainability milestone badge earned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "badgeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the badge type."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Badge display title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Description of the earned milestone."
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when badge was unlocked."
+        }
+      },
+      "required": [
+        "userId",
+        "badgeKey",
+        "title",
+        "description",
+        "unlockedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and carbon budget settings (contains PII email)."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/CarbonLog" },
+      "description": "User-scoped carbon emission activity logs."
+    },
+    "/users/{userId}/recommendations/{recId}": {
+      "schema": { "$ref": "#/entities/Recommendation" },
+      "description": "User-scoped AI sustainability recommendations and completion states."
+    },
+    "/users/{userId}/badges/{badgeId}": {
+      "schema": { "$ref": "#/entities/AchievementBadge" },
+      "description": "User-scoped unlocked achievement badges."
+    }
+  }
+}

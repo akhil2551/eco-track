@@ -1,0 +1,6 @@
+{
+  "name": "EcoTrack",
+  "description": "Personal carbon footprint monitoring dashboard with emission calculations, AI sustainability recommendations, carbon budgets, and achievement badges.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
